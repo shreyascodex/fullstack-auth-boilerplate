@@ -4,7 +4,8 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 import VerifyEmail from "../pages/VerifyEmail";
 import ForgotPassword from "../pages/ForgotPassword";
-import ResetPassword from "../pages/src/pages/ResetPassword";
+import ResetPassword from "../pages/ResetPassword";
+import Dashboard from "../pages/Dashboard";
 
 const router = createBrowserRouter([
   {
@@ -30,6 +31,10 @@ const router = createBrowserRouter([
   {
   path: "/reset-password",
   element: <ResetPassword />,
+  },
+  {
+    path: "/dashboard",
+    element: <Dashboard />
   },
 ]);
 

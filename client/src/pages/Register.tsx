@@ -2,6 +2,11 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import AuthLayout from "../layouts/AuthLayout";
+import Card from "../components/Card";
+import Input from "../components/Input";
+import Button from "../components/Button";
+
 const registerSchema = z
   .object({
     name: z
@@ -27,9 +32,7 @@ const registerSchema = z
     }
   );
 
-
 type RegisterFormData = z.infer<typeof registerSchema>;
-
 
 function Register() {
   const {
@@ -40,16 +43,13 @@ function Register() {
     resolver: zodResolver(registerSchema),
   });
 
-
   function onSubmit(data: RegisterFormData) {
     console.log(data);
   }
 
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
-      <section className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
-
+    <AuthLayout>
+      <Card>
         <h1 className="text-3xl font-bold">
           Create Account
         </h1>
@@ -58,22 +58,19 @@ function Register() {
           Register for a new account
         </p>
 
-
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="mt-6 space-y-4"
         >
-
           <div>
             <label className="text-sm text-neutral-300">
               Name
             </label>
 
-            <input
+            <Input
               {...register("name")}
               type="text"
               placeholder="Enter your name"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
             />
 
             {errors.name && (
@@ -83,17 +80,15 @@ function Register() {
             )}
           </div>
 
-
           <div>
             <label className="text-sm text-neutral-300">
               Email
             </label>
 
-            <input
+            <Input
               {...register("email")}
               type="email"
               placeholder="Enter your email"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
             />
 
             {errors.email && (
@@ -103,17 +98,15 @@ function Register() {
             )}
           </div>
 
-
           <div>
             <label className="text-sm text-neutral-300">
               Password
             </label>
 
-            <input
+            <Input
               {...register("password")}
               type="password"
-              placeholder="Create password"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
+              placeholder="Create a password"
             />
 
             {errors.password && (
@@ -123,17 +116,15 @@ function Register() {
             )}
           </div>
 
-
           <div>
             <label className="text-sm text-neutral-300">
               Confirm Password
             </label>
 
-            <input
+            <Input
               {...register("confirmPassword")}
               type="password"
-              placeholder="Confirm password"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
+              placeholder="Confirm your password"
             />
 
             {errors.confirmPassword && (
@@ -143,18 +134,12 @@ function Register() {
             )}
           </div>
 
-
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-white py-3 font-semibold text-black hover:bg-neutral-200"
-          >
-            Register
-          </button>
-
+          <Button type="submit">
+            Create Account
+          </Button>
         </form>
-
-      </section>
-    </main>
+      </Card>
+    </AuthLayout>
   );
 }
 

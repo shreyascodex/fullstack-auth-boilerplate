@@ -2,14 +2,14 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-const loginSchema = z.object({
-  email: z
-    .string()
-    .email("Enter a valid email"),
+import AuthLayout from "../layouts/AuthLayout";
+import Card from "../components/Card";
+import Input from "../components/Input";
+import Button from "../components/Button";
 
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters"),
+const loginSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -28,11 +28,9 @@ function Login() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
-      <section className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
-        <h1 className="text-3xl font-bold">
-          Login
-        </h1>
+    <AuthLayout>
+      <Card>
+        <h1 className="text-3xl font-bold">Login</h1>
 
         <p className="mt-2 text-neutral-400">
           Login to your account
@@ -47,11 +45,10 @@ function Login() {
               Email
             </label>
 
-            <input
+            <Input
               {...register("email")}
               type="email"
               placeholder="Enter your email"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
             />
 
             {errors.email && (
@@ -66,11 +63,10 @@ function Login() {
               Password
             </label>
 
-            <input
+            <Input
               {...register("password")}
               type="password"
               placeholder="Enter your password"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
             />
 
             {errors.password && (
@@ -80,15 +76,12 @@ function Login() {
             )}
           </div>
 
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-white py-3 font-semibold text-black hover:bg-neutral-200"
-          >
+          <Button type="submit">
             Login
-          </button>
+          </Button>
         </form>
-      </section>
-    </main>
+      </Card>
+    </AuthLayout>
   );
 }
 
