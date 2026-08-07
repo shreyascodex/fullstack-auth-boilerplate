@@ -7,6 +7,8 @@ import Card from "../components/Card";
 import Input from "../components/Input";
 import Button from "../components/Button";
 
+import { registerUser } from "../api/auth";
+
 const registerSchema = z
   .object({
     name: z
@@ -21,8 +23,7 @@ const registerSchema = z
       .string()
       .min(6, "Password must be at least 6 characters"),
 
-    confirmPassword: z
-      .string(),
+    confirmPassword: z.string(),
   })
   .refine(
     (data) => data.password === data.confirmPassword,
@@ -43,14 +44,38 @@ function Register() {
     resolver: zodResolver(registerSchema),
   });
 
-  function onSubmit(data: RegisterFormData) {
-    console.log(data);
+  async function onSubmit(data: RegisterFormData) {
+    try {
+      const response = await registerUser({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+      });
+
+      console.log(response);
+
+      // Save JWT
+      localStorage.setItem(
+        "token",
+        response.token
+      );
+
+      alert("Account created successfully!");
+
+    } catch (error: any) {
+      console.error(error);
+
+      alert(
+        error.response?.data?.message ||
+        "Registration failed"
+      );
+    }
   }
 
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-2xl font-bold">
           Create Account
         </h1>
 
@@ -62,6 +87,7 @@ function Register() {
           onSubmit={handleSubmit(onSubmit)}
           className="mt-6 space-y-4"
         >
+
           <div>
             <label className="text-sm text-neutral-300">
               Name
@@ -79,6 +105,7 @@ function Register() {
               </p>
             )}
           </div>
+
 
           <div>
             <label className="text-sm text-neutral-300">
@@ -98,6 +125,7 @@ function Register() {
             )}
           </div>
 
+
           <div>
             <label className="text-sm text-neutral-300">
               Password
@@ -115,6 +143,7 @@ function Register() {
               </p>
             )}
           </div>
+
 
           <div>
             <label className="text-sm text-neutral-300">
@@ -134,9 +163,11 @@ function Register() {
             )}
           </div>
 
+
           <Button type="submit">
             Create Account
           </Button>
+
         </form>
       </Card>
     </AuthLayout>
