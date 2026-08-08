@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useNavigate } from "react-router-dom";
 
 import AuthLayout from "../layouts/AuthLayout";
 import Card from "../components/Card";
@@ -36,6 +37,8 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 function Register() {
+  const navigate = useNavigate();
+
   const {
     register,
     handleSubmit,
@@ -47,27 +50,24 @@ function Register() {
   async function onSubmit(data: RegisterFormData) {
     try {
       const response = await registerUser({
-        name: data.name,
-        email: data.email,
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
         password: data.password,
       });
 
       console.log(response);
 
-      // Save JWT
-      localStorage.setItem(
-        "token",
-        response.token
-      );
-
+      // Registration successful
       alert("Account created successfully!");
 
+      // Go to login page
+      navigate("/login");
     } catch (error: any) {
       console.error(error);
 
       alert(
         error.response?.data?.message ||
-        "Registration failed"
+          "Registration failed"
       );
     }
   }
@@ -75,7 +75,7 @@ function Register() {
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-bold text-white">
           Create Account
         </h1>
 
@@ -87,7 +87,6 @@ function Register() {
           onSubmit={handleSubmit(onSubmit)}
           className="mt-6 space-y-4"
         >
-
           <div>
             <label className="text-sm text-neutral-300">
               Name
@@ -105,7 +104,6 @@ function Register() {
               </p>
             )}
           </div>
-
 
           <div>
             <label className="text-sm text-neutral-300">
@@ -125,7 +123,6 @@ function Register() {
             )}
           </div>
 
-
           <div>
             <label className="text-sm text-neutral-300">
               Password
@@ -143,7 +140,6 @@ function Register() {
               </p>
             )}
           </div>
-
 
           <div>
             <label className="text-sm text-neutral-300">
@@ -163,11 +159,9 @@ function Register() {
             )}
           </div>
 
-
           <Button type="submit">
             Create Account
           </Button>
-
         </form>
       </Card>
     </AuthLayout>

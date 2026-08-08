@@ -7,9 +7,14 @@ import Card from "../components/Card";
 import Input from "../components/Input";
 import Button from "../components/Button";
 
+import { loginUser } from "../api/auth";
+import { useAuth } from "../context/AuthContext";
+
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -23,14 +28,40 @@ function Login() {
     resolver: zodResolver(loginSchema),
   });
 
-  function onSubmit(data: LoginFormData) {
-    console.log(data);
+  const { login } = useAuth();
+
+  async function onSubmit(data: LoginFormData) {
+    try {
+      const response = await loginUser({
+        email: data.email,
+        password: data.password,
+      });
+
+      console.log(response);
+
+      // Save JWT
+      localStorage.setItem("token", response.token);
+
+      // Update AuthContext
+      login(response.user);
+
+      alert("Login successful!");
+    } catch (error: any) {
+      console.error(error);
+
+      alert(
+        error.response?.data?.message ||
+          "Login failed"
+      );
+    }
   }
 
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-3xl font-bold">Login</h1>
+        <h1 className="text-3xl font-bold text-white">
+          Login
+        </h1>
 
         <p className="mt-2 text-neutral-400">
           Login to your account
