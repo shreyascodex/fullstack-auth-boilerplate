@@ -5,6 +5,7 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 import VerifyEmail from "../pages/VerifyEmail";
 import ForgotPassword from "../pages/ForgotPassword";
+import VerifyCode from "../pages/VerifyCode";
 import ResetPassword from "../pages/ResetPassword";
 import Dashboard from "../pages/Dashboard";
 
@@ -16,6 +17,11 @@ const router = createBrowserRouter([
     path: "/",
     element: <App />,
   },
+
+  // =========================
+  // LOGIN
+  // =========================
+
   {
     path: "/login",
     element: (
@@ -24,6 +30,11 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
+
+  // =========================
+  // REGISTER
+  // =========================
+
   {
     path: "/register",
     element: (
@@ -32,6 +43,11 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
+
+  // =========================
+  // VERIFY EMAIL
+  // =========================
+
   {
     path: "/verify-email",
     element: (
@@ -40,6 +56,11 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
+
+  // =========================
+  // FORGOT PASSWORD
+  // =========================
+
   {
     path: "/forgot-password",
     element: (
@@ -48,6 +69,24 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
+
+  // =========================
+  // VERIFY RESET CODE
+  // =========================
+
+  {
+    path: "/verify-code",
+    element: (
+      <PublicRoute>
+        <VerifyCode />
+      </PublicRoute>
+    ),
+  },
+
+  // =========================
+  // RESET PASSWORD
+  // =========================
+
   {
     path: "/reset-password",
     element: (
@@ -56,6 +95,11 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
+
+  // =========================
+  // DASHBOARD
+  // =========================
+
   {
     path: "/dashboard",
     element: (

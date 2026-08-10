@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Link } from "react-router-dom";
 
 import AuthLayout from "../layouts/AuthLayout";
 import Card from "../components/Card";
@@ -59,7 +60,7 @@ function Login() {
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="text-3xl font-bold">
           Login
         </h1>
 
@@ -90,9 +91,18 @@ function Login() {
           </div>
 
           <div>
-            <label className="text-sm text-neutral-300">
-              Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-sm text-neutral-300">
+                Password
+              </label>
+
+              <Link
+                to="/forgot-password"
+                className="text-sm text-neutral-400 hover:text-white transition"
+              >
+                Forgot password?
+              </Link>
+            </div>
 
             <Input
               {...register("password")}
@@ -111,6 +121,16 @@ function Login() {
             Login
           </Button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-neutral-400">
+          New here?{" "}
+          <Link
+            to="/register"
+            className="font-medium text-white hover:underline"
+          >
+            Create an account
+          </Link>
+        </p>
       </Card>
     </AuthLayout>
   );

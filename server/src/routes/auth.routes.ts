@@ -4,19 +4,49 @@ import {
   register,
   login,
   profile,
-  forgotPassword,
 } from "../controllers/auth.controller";
+
+import {
+  forgotPassword,
+  verifyCode,
+  resetPassword,
+} from "../controllers/password.controller";
 
 import { protect } from "../middleware/auth.middleware";
 
 const router = Router();
 
-// Public routes
-router.post("/register", register);
-router.post("/login", login);
-router.post("/forgot-password", forgotPassword);
+// =========================
+// AUTH
+// =========================
 
-// Protected route
-router.get("/profile", protect, profile);
+router.post("/register", register);
+
+router.post("/login", login);
+
+router.get(
+  "/profile",
+  protect,
+  profile
+);
+
+// =========================
+// PASSWORD RECOVERY
+// =========================
+
+router.post(
+  "/forgot-password",
+  forgotPassword
+);
+
+router.post(
+  "/verify-code",
+  verifyCode
+);
+
+router.post(
+  "/reset-password",
+  resetPassword
+);
 
 export default router;

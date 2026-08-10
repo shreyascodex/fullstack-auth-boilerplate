@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 import AuthLayout from "../layouts/AuthLayout";
 import Card from "../components/Card";
@@ -34,7 +34,8 @@ const registerSchema = z
     }
   );
 
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData =
+  z.infer<typeof registerSchema>;
 
 function Register() {
   const navigate = useNavigate();
@@ -75,7 +76,7 @@ function Register() {
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-2xl font-bold text-white">
+        <h1 className="text-3xl font-bold">
           Create Account
         </h1>
 
@@ -163,6 +164,16 @@ function Register() {
             Create Account
           </Button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-neutral-400">
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-medium text-white hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
       </Card>
     </AuthLayout>
   );

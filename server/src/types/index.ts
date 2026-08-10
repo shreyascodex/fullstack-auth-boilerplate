@@ -6,6 +6,9 @@ export interface User {
 
   verificationCode?: string;
   verificationCodeExpires?: number;
+
   verificationAttempts: number;
   verificationLockedUntil?: number;
+
+  canResetPassword?: boolean;
 }

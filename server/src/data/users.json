@@ -1,0 +1,10 @@
+[
+  {
+    "id": "41412acd-ca97-4e5e-8209-aeb01fd26346",
+    "name": "Shreyas Ghimire",
+    "email": "shreyasghimire71@gmail.com",
+    "password": "$2b$10$/cUQzOTuWdA6XN1G9lsiqevzn5BqVikl4OOKxt/DqvvuKXIgnG7Rm",
+    "verificationAttempts": 0,
+    "canResetPassword": true
+  }
+]
