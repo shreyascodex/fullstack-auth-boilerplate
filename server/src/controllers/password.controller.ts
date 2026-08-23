@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 
 import { prisma } from "../config/prisma";
 import { generateCode } from "../services/auth.service";
+import { sendAuthCode } from "../services/mail.service";
 
 export const forgotPassword = async (
   req: Request,
@@ -42,11 +43,18 @@ export const forgotPassword = async (
       },
     });
 
-    return res.json({
+    await sendAuthCode(user.email, verificationCode, "password reset");
+
+    const response: Record<string, unknown> = {
       success: true,
       message: "A reset code has been sent to your email.",
-      verificationCode,
-    });
+    };
+
+    if (process.env.NODE_ENV !== "production") {
+      response.verificationCode = verificationCode;
+    }
+
+    return res.json(response);
   } catch (error) {
     next(error);
   }

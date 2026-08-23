@@ -102,9 +102,16 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fullstack_auth_boile
 JWT_SECRET="your-very-long-secret-key"
 CLIENT_URL="http://localhost:5173"
 PORT=5000
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=587
+SMTP_USER="your-email@example.com"
+SMTP_PASSWORD="your-app-password"
+MAIL_FROM="Your App <your-email@example.com>"
 ```
 
 Do not commit the real `.env` file.
+
+The SMTP variables are required for verification and password-reset emails. For Gmail, use a Google app password rather than your normal account password. The API only includes the code in non-production responses to make local development easier.
 
 ---
 

@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 
 import { prisma } from "../config/prisma";
 import { generateCode, toSafeUser } from "../services/auth.service";
+import { sendAuthCode } from "../services/mail.service";
 import { generateToken } from "../utils/jwt";
 
 export const register = async (
@@ -51,15 +52,22 @@ export const register = async (
       },
     });
 
+    await sendAuthCode(user.email, verificationCode, "verification");
+
     const token = generateToken(user.id, user.email);
 
-    return res.status(201).json({
+    const response: Record<string, unknown> = {
       success: true,
       message: "Registration successful. Please verify your email.",
       token,
       user: toSafeUser(user),
-      verificationCode,
-    });
+    };
+
+    if (process.env.NODE_ENV !== "production") {
+      response.verificationCode = verificationCode;
+    }
+
+    return res.status(201).json(response);
   } catch (error) {
     next(error);
   }
