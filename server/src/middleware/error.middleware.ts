@@ -1,15 +1,20 @@
-import { Request, Response, NextFunction } from "express";
+import { NextFunction, Request, Response } from "express";
 
 export const errorHandler = (
   err: any,
-  req: Request,
+  _req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ) => {
-  console.error(err);
+  const statusCode = err?.statusCode || err?.status || 500;
+  const message = err?.message || "Internal Server Error";
 
-  res.status(err.status || 500).json({
+  if (statusCode >= 500) {
+    console.error(err);
+  }
+
+  return res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message,
   });
 };

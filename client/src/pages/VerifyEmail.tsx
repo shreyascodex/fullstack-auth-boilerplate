@@ -1,96 +1,76 @@
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
+import { z } from "zod";
 
+import { verifyEmail } from "../api/auth";
+import Button from "../components/Button";
+import Card from "../components/Card";
+import Input from "../components/Input";
+import AuthLayout from "../layouts/AuthLayout";
 
 const verifySchema = z.object({
-  code: z
-    .string()
-    .length(6, "Verification code must be 6 digits"),
+  code: z.string().length(6, "Verification code must be 6 digits.").regex(/^\d+$/, "Only numbers are allowed."),
 });
-
 
 type VerifyFormData = z.infer<typeof verifySchema>;
 
-
 function VerifyEmail() {
+  const navigate = useNavigate();
+  const email = sessionStorage.getItem("verifyEmail") || "";
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<VerifyFormData>({
     resolver: zodResolver(verifySchema),
   });
 
+  async function onSubmit(data: VerifyFormData) {
+    if (!email) {
+      alert("Your verification session has expired. Please register again.");
+      navigate("/register");
+      return;
+    }
 
-  function onSubmit(data: VerifyFormData) {
-    console.log(data);
+    try {
+      await verifyEmail({ email, code: data.code });
+      alert("Email verified successfully.");
+      navigate("/login");
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Verification failed.");
+    }
   }
 
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
-      <section className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
+    <AuthLayout>
+      <Card>
+        <h1 className="text-3xl font-bold text-white">Verify email</h1>
+        <p className="mt-2 text-sm text-slate-400">Enter the 6-digit code sent to your inbox.</p>
 
-        <h1 className="text-3xl font-bold">
-          Verify Email
-        </h1>
+        {email && <p className="mt-3 text-sm text-slate-500">{email}</p>}
 
-        <p className="mt-2 text-neutral-400">
-          Enter the 6 digit code sent to your email.
-        </p>
-
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="mt-6 space-y-4"
-        >
-
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
           <div>
-            <label className="text-sm text-neutral-300">
-              Verification Code
-            </label>
-
-            <input
-              {...register("code")}
-              type="text"
-              maxLength={6}
-              placeholder="123456"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-center text-xl tracking-widest text-white outline-none"
-            />
-
-
-            {errors.code && (
-              <p className="mt-1 text-sm text-red-400">
-                {errors.code.message}
-              </p>
-            )}
-
+            <label className="text-sm text-slate-300">Verification code</label>
+            <Input {...register("code")} type="text" inputMode="numeric" maxLength={6} placeholder="123456" className="text-center tracking-[0.45em]" />
+            {errors.code && <p className="mt-1 text-sm text-red-400">{errors.code.message}</p>}
           </div>
 
-
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-white py-3 font-semibold text-black hover:bg-neutral-200"
-          >
-            Verify Email
-          </button>
-
-
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Verifying..." : "Verify email"}
+          </Button>
         </form>
 
-
-        <button
-          className="mt-4 w-full text-sm text-neutral-400 hover:text-white"
-        >
-          Resend Code
-        </button>
-
-
-      </section>
-    </main>
+        <p className="mt-6 text-center text-sm text-slate-400">
+          <Link to="/register" className="font-medium text-white hover:underline">
+            Back to registration
+          </Link>
+        </p>
+      </Card>
+    </AuthLayout>
   );
 }
-
 
 export default VerifyEmail;

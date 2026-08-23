@@ -1,22 +1,14 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
-import { randomUUID } from "crypto";
 
-import {
-  addUser,
-  findUserByEmail,
-  findUserById,
-} from "../data/user.service";
-
+import { prisma } from "../config/prisma";
+import { generateCode, toSafeUser } from "../services/auth.service";
 import { generateToken } from "../utils/jwt";
-
-// =========================
-// REGISTER
-// =========================
 
 export const register = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) => {
   try {
     const { name, email, password } = req.body;
@@ -24,74 +16,59 @@ export const register = async (
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: "All fields are required",
+        message: "Name, email and password are required.",
       });
     }
 
-    const normalizedEmail = email
-      .trim()
-      .toLowerCase();
-
-    const existingUser =
-      findUserByEmail(normalizedEmail);
-
-    if (existingUser) {
+    if (typeof password !== "string" || password.length < 6) {
       return res.status(400).json({
         success: false,
-        message: "Email already exists",
+        message: "Password must be at least 6 characters long.",
       });
     }
 
-    const hashedPassword =
-      await bcrypt.hash(password, 10);
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
-    const newUser = {
-      id: randomUUID(),
-      name: name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
+    if (existingUser) {
+      const error = new Error("This email is already registered.");
+      (error as any).statusCode = 409;
+      throw error;
+    }
 
-      verificationCode: undefined,
-      verificationCodeExpires: undefined,
-      verificationAttempts: 0,
-      verificationLockedUntil: undefined,
-      canResetPassword: false,
-    };
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const verificationCode = generateCode();
 
-    addUser(newUser);
+    const user = await prisma.user.create({
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        password: hashedPassword,
+        verificationCode,
+        verificationCodeExpires: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
 
-    const token = generateToken(
-      newUser.id,
-      newUser.email
-    );
+    const token = generateToken(user.id, user.email);
 
     return res.status(201).json({
       success: true,
-      message: "User registered successfully",
+      message: "Registration successful. Please verify your email.",
       token,
-      user: {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-      },
+      user: toSafeUser(user),
+      verificationCode,
     });
   } catch (error) {
-    console.error("Register Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    next(error);
   }
 };
 
-// =========================
-// LOGIN
-// =========================
-
 export const login = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) => {
   try {
     const { email, password } = req.body;
@@ -99,99 +76,145 @@ export const login = async (
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message:
-          "Email and password are required",
+        message: "Email and password are required.",
       });
     }
 
-    const normalizedEmail = email
-      .trim()
-      .toLowerCase();
-
-    const user =
-      findUserByEmail(normalizedEmail);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
     if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
-      });
+      const error = new Error("Invalid email or password.");
+      (error as any).statusCode = 401;
+      throw error;
     }
 
-    const isMatch =
-      await bcrypt.compare(
-        password,
-        user.password
-      );
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials",
-      });
+    if (!isPasswordValid) {
+      const error = new Error("Invalid email or password.");
+      (error as any).statusCode = 401;
+      throw error;
     }
 
-    const token = generateToken(
-      user.id,
-      user.email
-    );
+    if (!user.emailVerified) {
+      const error = new Error("Please verify your email before logging in.");
+      (error as any).statusCode = 403;
+      throw error;
+    }
+
+    const token = generateToken(user.id, user.email);
 
     return res.json({
       success: true,
-      message: "Login successful",
+      message: "Login successful.",
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
+      user: toSafeUser(user),
     });
   } catch (error) {
-    console.error("Login Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    next(error);
   }
 };
 
-// =========================
-// PROFILE
-// =========================
+export const logout = async (_req: Request, res: Response) => {
+  res.clearCookie("token");
 
-export const profile = (
-  req: Request,
-  res: Response
-) => {
+  return res.json({
+    success: true,
+    message: "Logged out successfully.",
+  });
+};
+
+export const me = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const authUser = (req as any).user;
+    const userId = (req as any).user?.userId;
 
-    const user = findUserById(
-      authUser.userId
-    );
+    if (!userId) {
+      const error = new Error("User is not authenticated.");
+      (error as any).statusCode = 401;
+      throw error;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      const error = new Error("User not found.");
+      (error as any).statusCode = 404;
+      throw error;
     }
 
     return res.json({
       success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
+      user: toSafeUser(user),
     });
   } catch (error) {
-    console.error("Profile Error:", error);
+    next(error);
+  }
+};
 
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
+export const verifyEmail = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { email, code } = req.body;
+
+    if (!email || !code) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and verification code are required.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
     });
+
+    if (!user) {
+      const error = new Error("User not found.");
+      (error as any).statusCode = 404;
+      throw error;
+    }
+
+    if (!user.verificationCode || !user.verificationCodeExpires) {
+      const error = new Error("No verification code was found for this account.");
+      (error as any).statusCode = 400;
+      throw error;
+    }
+
+    if (new Date() > user.verificationCodeExpires) {
+      const error = new Error("The verification code has expired.");
+      (error as any).statusCode = 400;
+      throw error;
+    }
+
+    if (user.verificationCode !== code) {
+      const error = new Error("Invalid verification code.");
+      (error as any).statusCode = 400;
+      throw error;
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerified: true,
+        verificationCode: null,
+        verificationCodeExpires: null,
+      },
+    });
+
+    return res.json({
+      success: true,
+      message: "Email verified successfully.",
+      user: toSafeUser(updatedUser),
+    });
+  } catch (error) {
+    next(error);
   }
 };

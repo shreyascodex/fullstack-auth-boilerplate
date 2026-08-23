@@ -13,15 +13,7 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import PublicRoute from "../components/PublicRoute";
 
 const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <App />,
-  },
-
-  // =========================
-  // LOGIN
-  // =========================
-
+  { path: "/", element: <App /> },
   {
     path: "/login",
     element: (
@@ -30,11 +22,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // REGISTER
-  // =========================
-
   {
     path: "/register",
     element: (
@@ -43,11 +30,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // VERIFY EMAIL
-  // =========================
-
   {
     path: "/verify-email",
     element: (
@@ -56,11 +38,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // FORGOT PASSWORD
-  // =========================
-
   {
     path: "/forgot-password",
     element: (
@@ -69,11 +46,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // VERIFY RESET CODE
-  // =========================
-
   {
     path: "/verify-code",
     element: (
@@ -82,11 +54,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // RESET PASSWORD
-  // =========================
-
   {
     path: "/reset-password",
     element: (
@@ -95,11 +62,6 @@ const router = createBrowserRouter([
       </PublicRoute>
     ),
   },
-
-  // =========================
-  // DASHBOARD
-  // =========================
-
   {
     path: "/dashboard",
     element: (

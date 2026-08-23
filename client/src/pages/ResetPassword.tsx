@@ -1,117 +1,81 @@
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import { z } from "zod";
 
+import { resetPassword } from "../api/auth";
+import Button from "../components/Button";
+import Card from "../components/Card";
+import Input from "../components/Input";
+import AuthLayout from "../layouts/AuthLayout";
 
 const resetPasswordSchema = z
   .object({
-    password: z
-      .string()
-      .min(6, "Password must be at least 6 characters"),
-
-    confirmPassword: z
-      .string(),
+    password: z.string().min(6, "Password must be at least 6 characters."),
+    confirmPassword: z.string(),
   })
-  .refine(
-    (data) => data.password === data.confirmPassword,
-    {
-      message: "Passwords do not match",
-      path: ["confirmPassword"],
-    }
-  );
-
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
-
 function ResetPassword() {
+  const navigate = useNavigate();
+  const email = sessionStorage.getItem("resetEmail");
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
   });
 
+  async function onSubmit(data: ResetPasswordFormData) {
+    if (!email) {
+      alert("Your reset request is missing. Please request a new code.");
+      navigate("/forgot-password");
+      return;
+    }
 
-  function onSubmit(data: ResetPasswordFormData) {
-    console.log(data);
+    try {
+      await resetPassword({ email, password: data.password });
+      sessionStorage.removeItem("resetEmail");
+      alert("Password reset successfully.");
+      navigate("/login");
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Unable to reset password.");
+    }
   }
 
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
-      <section className="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-8">
+    <AuthLayout>
+      <Card>
+        <h1 className="text-3xl font-bold text-white">New password</h1>
+        <p className="mt-2 text-sm text-slate-400">Choose a strong password for your account.</p>
 
-        <h1 className="text-3xl font-bold">
-          Reset Password
-        </h1>
-
-
-        <p className="mt-2 text-neutral-400">
-          Create your new password.
-        </p>
-
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="mt-6 space-y-4"
-        >
-
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
           <div>
-            <label className="text-sm text-neutral-300">
-              New Password
-            </label>
-
-            <input
-              {...register("password")}
-              type="password"
-              placeholder="Create new password"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
-            />
-
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-400">
-                {errors.password.message}
-              </p>
-            )}
+            <label className="text-sm text-slate-300">New password</label>
+            <Input {...register("password")} type="password" placeholder="••••••••" />
+            {errors.password && <p className="mt-1 text-sm text-red-400">{errors.password.message}</p>}
           </div>
 
-
           <div>
-            <label className="text-sm text-neutral-300">
-              Confirm Password
-            </label>
-
-            <input
-              {...register("confirmPassword")}
-              type="password"
-              placeholder="Confirm new password"
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white outline-none"
-            />
-
-            {errors.confirmPassword && (
-              <p className="mt-1 text-sm text-red-400">
-                {errors.confirmPassword.message}
-              </p>
-            )}
+            <label className="text-sm text-slate-300">Confirm password</label>
+            <Input {...register("confirmPassword")} type="password" placeholder="Re-enter password" />
+            {errors.confirmPassword && <p className="mt-1 text-sm text-red-400">{errors.confirmPassword.message}</p>}
           </div>
 
-
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-white py-3 font-semibold text-black hover:bg-neutral-200"
-          >
-            Update Password
-          </button>
-
-
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Updating..." : "Update password"}
+          </Button>
         </form>
-
-      </section>
-    </main>
+      </Card>
+    </AuthLayout>
   );
 }
-
 
 export default ResetPassword;

@@ -1,15 +1,17 @@
+import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
+
 import { useAuth } from "../context/AuthContext";
 
-type PublicRouteProps = {
-  children: React.ReactNode;
-};
-
-function PublicRoute({ children }: PublicRouteProps) {
+function PublicRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p>Loading...</p>;
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <p className="text-slate-300">Loading your account...</p>
+      </main>
+    );
   }
 
   if (user) {

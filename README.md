@@ -1,39 +1,12 @@
-# 🔐 Fullstack Auth Boilerplate
+# Fullstack Auth Boilerplate
 
-A production-ready full-stack authentication boilerplate built with modern web technologies. This project provides everything needed to kickstart a secure authentication system, including registration, login, email verification, password reset, JWT authentication, protected routes, and more.
-
-Instead of rebuilding authentication for every project, clone this repository and start building your application immediately.
+This project is a full-stack authentication starter built with React, TypeScript, Vite, Express, Prisma, PostgreSQL, JWT, and bcrypt. It includes a clean auth flow for registration, email verification, login, protected dashboard access, password recovery, and secure session handling.
 
 ---
 
-## ✨ Features
+## Tech stack
 
-- 🔐 Secure User Authentication
-- 📧 Email Verification (OTP/Code)
-- 🔑 Login & Logout
-- 👤 User Registration
-- 🔒 Password Hashing (bcrypt)
-- 🎟 JWT Authentication
-- ♻ Refresh Token Support
-- 🔁 Forgot Password
-- 🔑 Reset Password
-- 🚪 Protected Routes
-- 🍪 Secure HTTP-only Cookies
-- 🛡 Authentication Middleware
-- ⚡ TypeScript Support
-- 🌐 REST API
-- 📱 Responsive Frontend
-- 🎨 Modern UI
-- 📦 Clean Folder Structure
-- 🚀 Production Ready
-- 🧪 Easy to Extend
-
----
-
-# 🛠 Tech Stack
-
-## Frontend
-
+### Frontend
 - React
 - TypeScript
 - Vite
@@ -43,45 +16,34 @@ Instead of rebuilding authentication for every project, clone this repository an
 - React Hook Form
 - Zod
 
-## Backend
-
+### Backend
 - Node.js
-- Express.js
+- Express
 - TypeScript
-- MongoDB
-- Mongoose
+- PostgreSQL
+- Prisma
 - JWT
 - bcrypt
-- Nodemailer
-- Cookie Parser
 - dotenv
 
 ---
 
-# 📂 Project Structure
+## Project structure
 
-```
+```bash
 fullstack-auth-boilerplate/
-
 ├── client/
 │   ├── src/
 │   ├── public/
-│   └── package.json
-│
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── tsconfig.*
 ├── server/
+│   ├── prisma/
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   ├── types/
-│   │   └── app.ts
-│   │
+│   ├── .env
+│   ├── .env.example
 │   └── package.json
-│
 ├── .gitignore
 ├── README.md
 └── LICENSE
@@ -89,134 +51,186 @@ fullstack-auth-boilerplate/
 
 ---
 
-# 🔑 Authentication Flow
+## Features
 
-```
-Register
-      │
-      ▼
-Email Verification
-      │
-      ▼
-Login
-      │
-      ▼
-Access Token + Refresh Token
-      │
-      ▼
-Protected Routes
-      │
-      ▼
-Logout
-```
+- User registration
+- Login and logout
+- JWT-protected routes
+- Protected dashboard
+- Email verification flow
+- Forgot password flow
+- Reset password flow
+- Prisma + PostgreSQL storage
+- Safe user responses without password hashes
+- Centralized error handling
+- Clean frontend auth context
+- Responsive auth UI
 
 ---
 
-# 🔄 Password Reset Flow
+## Installation
 
-```
-Forgot Password
-      │
-      ▼
-Email Verification
-      │
-      ▼
-Reset Password
-      │
-      ▼
-Login
-```
-
----
-
-# 🚀 Getting Started
-
-## Clone Repository
+From the root of the project:
 
 ```bash
-git clone https://github.com/yourusername/fullstack-auth-boilerplate.git
-```
-
-```bash
+git clone <your-repo-url>
 cd fullstack-auth-boilerplate
 ```
 
----
-
-## Install Dependencies
-
-### Client
+Then install dependencies in both apps:
 
 ```bash
-cd client
-npm install
+cd client && npm install
+cd ../server && npm install
 ```
 
-### Server
+---
+
+## Environment variables
+
+Create a server environment file using the example:
 
 ```bash
 cd server
-npm install
+cp .env.example .env
 ```
 
----
-
-## Environment Variables
-
-Create a `.env` file inside the server folder.
+Example values:
 
 ```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fullstack_auth_boilerplate?schema=public"
+JWT_SECRET="your-very-long-secret-key"
+CLIENT_URL="http://localhost:5173"
 PORT=5000
+```
 
-MONGODB_URI=
+Do not commit the real `.env` file.
 
-JWT_SECRET=
+---
 
-JWT_REFRESH_SECRET=
+## Database setup
 
-CLIENT_URL=http://localhost:5173
+Make sure PostgreSQL is running locally and the database exists.
 
-EMAIL_USER=
+```sql
+CREATE DATABASE fullstack_auth_boilerplate;
+```
 
-EMAIL_PASS=
+Then run:
+
+```bash
+cd server
+npx prisma generate
+npx prisma migrate dev --name init
 ```
 
 ---
 
-## Run Development Server
+## Prisma commands
+
+```bash
+cd server
+npx prisma generate
+npx prisma migrate dev
+npx prisma studio
+```
+
+---
+
+## Running the app
 
 ### Backend
 
 ```bash
+cd server
 npm run dev
 ```
 
 ### Frontend
 
 ```bash
+cd client
+npm run dev
+```
+
+The frontend runs on `http://localhost:5173` and the backend runs on `http://localhost:5000`.
+
+---
+
+## API endpoints
+
+```http
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/logout
+GET /api/auth/me
+POST /api/auth/verify-email
+POST /api/auth/forgot-password
+POST /api/auth/verify-code
+POST /api/auth/reset-password
+```
+
+---
+
+## Authentication flow
+
+1. User registers with name, email, and password.
+2. Server hashes the password and stores the user in PostgreSQL.
+3. A verification code is generated for email verification.
+4. User verifies the email with the code.
+5. User logs in with email and password.
+6. Server issues a JWT token.
+7. The frontend stores the token and fetches the authenticated user.
+8. Protected routes only render for logged-in users.
+9. User can reset password using the forgot-reset flow.
+
+---
+
+## Future improvements
+
+- Add email sending via SMTP or a real mail provider.
+- Add refresh tokens for longer sessions.
+- Add role-based authorization.
+- Add tests for backend routes and frontend flows.
+- Add password strength indicators.
+- Add account deletion and profile editing.
+
+---
+
+## Notes
+
+This project is intentionally simple and readable so it is easy to understand and extend. The architecture is structured so you can build your own application on top of it without rewriting the auth foundation.
+
+---
+
+## Exact setup commands
+
+From the server folder:
+
+```bash
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run dev
+```
+
+Then from a second terminal:
+
+```bash
+cd client
+npm install
 npm run dev
 ```
 
 ---
 
-# 📡 API Routes
+## Git commands
 
-## Authentication
-
+```bash
+git add .
+git commit -m "Build fullstack auth boilerplate"
+git push origin main
 ```
-POST   /api/auth/register
-
-POST   /api/auth/login
-
-POST   /api/auth/logout
-
-POST   /api/auth/verify-email
-
-POST   /api/auth/resend-code
-
-POST   /api/auth/forgot-password
-
-POST   /api/auth/reset-password
 
 POST   /api/auth/refresh-token
 

@@ -1,134 +1,81 @@
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "react-router-dom";
-
-import AuthLayout from "../layouts/AuthLayout";
-import Card from "../components/Card";
-import Input from "../components/Input";
-import Button from "../components/Button";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
+import { z } from "zod";
 
 import { loginUser } from "../api/auth";
+import Button from "../components/Button";
+import Card from "../components/Card";
+import Input from "../components/Input";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout from "../layouts/AuthLayout";
 
 const loginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Enter a valid email."),
+  password: z.string().min(6, "Password must be at least 6 characters."),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
 function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
-  const { login } = useAuth();
-
   async function onSubmit(data: LoginFormData) {
     try {
       const response = await loginUser({
-        email: data.email,
+        email: data.email.trim().toLowerCase(),
         password: data.password,
       });
 
-      console.log(response);
-
-      // Save JWT
-      localStorage.setItem("token", response.token);
-
-      // Update AuthContext
-      login(response.user);
-
-      alert("Login successful!");
+      login(response.user, response.token);
+      navigate("/dashboard");
     } catch (error: any) {
-      console.error(error);
-
-      alert(
-        error.response?.data?.message ||
-          "Login failed"
-      );
+      alert(error.response?.data?.message || "Login failed. Please try again.");
     }
   }
 
   return (
     <AuthLayout>
       <Card>
-        <h1 className="text-3xl font-bold">
-          Login
-        </h1>
+        <h1 className="text-3xl font-bold text-white">Welcome back</h1>
+        <p className="mt-2 text-sm text-slate-400">Sign in to continue to your dashboard.</p>
 
-        <p className="mt-2 text-neutral-400">
-          Login to your account
-        </p>
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="mt-6 space-y-4"
-        >
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
           <div>
-            <label className="text-sm text-neutral-300">
-              Email
-            </label>
-
-            <Input
-              {...register("email")}
-              type="email"
-              placeholder="Enter your email"
-            />
-
-            {errors.email && (
-              <p className="mt-1 text-sm text-red-400">
-                {errors.email.message}
-              </p>
-            )}
+            <label className="text-sm text-slate-300">Email</label>
+            <Input {...register("email")} type="email" placeholder="you@example.com" />
+            {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>}
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
-              <label className="text-sm text-neutral-300">
-                Password
-              </label>
-
-              <Link
-                to="/forgot-password"
-                className="text-sm text-neutral-400 hover:text-white transition"
-              >
+            <div className="flex items-center justify-between gap-3">
+              <label className="text-sm text-slate-300">Password</label>
+              <Link to="/forgot-password" className="text-sm text-slate-400 transition hover:text-white">
                 Forgot password?
               </Link>
             </div>
-
-            <Input
-              {...register("password")}
-              type="password"
-              placeholder="Enter your password"
-            />
-
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-400">
-                {errors.password.message}
-              </p>
-            )}
+            <Input {...register("password")} type="password" placeholder="••••••••" />
+            {errors.password && <p className="mt-1 text-sm text-red-400">{errors.password.message}</p>}
           </div>
 
-          <Button type="submit">
-            Login
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-neutral-400">
-          New here?{" "}
-          <Link
-            to="/register"
-            className="font-medium text-white hover:underline"
-          >
-            Create an account
+        <p className="mt-6 text-center text-sm text-slate-400">
+          Need an account? {" "}
+          <Link to="/register" className="font-medium text-white hover:underline">
+            Create one
           </Link>
         </p>
       </Card>

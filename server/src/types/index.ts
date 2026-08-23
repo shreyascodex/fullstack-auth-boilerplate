@@ -3,12 +3,12 @@ export interface User {
   name: string;
   email: string;
   password: string;
-
-  verificationCode?: string;
-  verificationCodeExpires?: number;
-
-  verificationAttempts: number;
-  verificationLockedUntil?: number;
-
-  canResetPassword?: boolean;
+  emailVerified: boolean;
+  verificationCode?: string | null;
+  verificationCodeExpires?: Date | null;
+  resetCode?: string | null;
+  resetCodeExpires?: Date | null;
+  canResetPassword: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }

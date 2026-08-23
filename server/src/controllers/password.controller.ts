@@ -1,18 +1,13 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import bcrypt from "bcrypt";
 
-import {
-  findUserByEmail,
-  updateUser,
-} from "../data/user.service";
-
-// =========================
-// FORGOT PASSWORD
-// =========================
+import { prisma } from "../config/prisma";
+import { generateCode } from "../services/auth.service";
 
 export const forgotPassword = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) => {
   try {
     const { email } = req.body;
@@ -20,93 +15,47 @@ export const forgotPassword = async (
     if (!email) {
       return res.status(400).json({
         success: false,
-        message: "Email is required",
+        message: "Email is required.",
       });
     }
 
-    const normalizedEmail = email
-      .trim()
-      .toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
-    const user =
-      findUserByEmail(normalizedEmail);
-
-    // Don't reveal whether email exists
     if (!user) {
       return res.json({
         success: true,
-        message:
-          "If an account exists with this email, a verification code has been sent.",
+        message: "If an account exists for this email, a reset code has been sent.",
       });
     }
 
-    // Locked for 1 minute
-    if (
-      user.verificationLockedUntil &&
-      Date.now() <
-        user.verificationLockedUntil
-    ) {
-      const remainingSeconds =
-        Math.ceil(
-          (user.verificationLockedUntil -
-            Date.now()) /
-            1000
-        );
+    const verificationCode = generateCode();
 
-      return res.status(429).json({
-        success: false,
-        message: `Too many attempts. Try again in ${remainingSeconds} seconds.`,
-      });
-    }
-
-    const verificationCode = Math.floor(
-      100000 + Math.random() * 900000
-    ).toString();
-
-    user.verificationCode =
-      verificationCode;
-
-    user.verificationCodeExpires =
-      Date.now() + 10 * 60 * 1000;
-
-    user.verificationAttempts = 0;
-
-    user.verificationLockedUntil =
-      undefined;
-
-    user.canResetPassword = false;
-
-    updateUser(user);
-
-    console.log(
-      `Verification code for ${user.email}: ${verificationCode}`
-    );
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        verificationCode,
+        verificationCodeExpires: new Date(Date.now() + 10 * 60 * 1000),
+        canResetPassword: false,
+      },
+    });
 
     return res.json({
       success: true,
-      message:
-        "Verification code sent successfully",
+      message: "A reset code has been sent to your email.",
+      verificationCode,
     });
   } catch (error) {
-    console.error(
-      "Forgot Password Error:",
-      error
-    );
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    next(error);
   }
 };
 
-// =========================
-// VERIFY CODE
-// =========================
-
 export const verifyCode = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) => {
   try {
     const { email, code } = req.body;
@@ -114,190 +63,111 @@ export const verifyCode = async (
     if (!email || !code) {
       return res.status(400).json({
         success: false,
-        message:
-          "Email and verification code are required",
+        message: "Email and verification code are required.",
       });
     }
 
-    const normalizedEmail = email
-      .trim()
-      .toLowerCase();
-
-    const user =
-      findUserByEmail(normalizedEmail);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      const error = new Error("User not found.");
+      (error as any).statusCode = 404;
+      throw error;
     }
 
-    if (
-      user.verificationLockedUntil &&
-      Date.now() <
-        user.verificationLockedUntil
-    ) {
-      const remainingSeconds =
-        Math.ceil(
-          (user.verificationLockedUntil -
-            Date.now()) /
-            1000
-        );
-
-      return res.status(429).json({
-        success: false,
-        message: `Too many attempts. Try again in ${remainingSeconds} seconds.`,
-      });
+    if (!user.verificationCode || !user.verificationCodeExpires) {
+      const error = new Error("No verification code is active for this account.");
+      (error as any).statusCode = 400;
+      throw error;
     }
 
-    if (
-      !user.verificationCode ||
-      !user.verificationCodeExpires ||
-      Date.now() >
-        user.verificationCodeExpires
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Verification code has expired.",
-      });
+    if (new Date() > user.verificationCodeExpires) {
+      const error = new Error("The verification code has expired.");
+      (error as any).statusCode = 400;
+      throw error;
     }
 
-    if (
-      user.verificationCode !== code
-    ) {
-      user.verificationAttempts++;
-
-      if (
-        user.verificationAttempts >= 3
-      ) {
-        user.verificationLockedUntil =
-          Date.now() + 60 * 1000;
-
-        user.verificationAttempts = 0;
-
-        updateUser(user);
-
-        return res.status(429).json({
-          success: false,
-          message:
-            "Too many attempts. Try again in 60 seconds.",
-        });
-      }
-
-      updateUser(user);
-
-      return res.status(400).json({
-        success: false,
-        message: `Invalid verification code. ${
-          3 -
-          user.verificationAttempts
-        } attempt(s) remaining.`,
-      });
+    if (user.verificationCode !== code) {
+      const error = new Error("Invalid verification code.");
+      (error as any).statusCode = 400;
+      throw error;
     }
 
-    user.verificationAttempts = 0;
-    user.verificationLockedUntil =
-      undefined;
-    user.verificationCode =
-      undefined;
-    user.verificationCodeExpires =
-      undefined;
-    user.canResetPassword = true;
-
-    updateUser(user);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        canResetPassword: true,
+      },
+    });
 
     return res.json({
       success: true,
-      message:
-        "Verification successful.",
+      message: "Code verified. You can now reset your password.",
     });
   } catch (error) {
-    console.error(
-      "Verify Code Error:",
-      error
-    );
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    next(error);
   }
 };
 
-// =========================
-// RESET PASSWORD
-// =========================
-
 export const resetPassword = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) => {
   try {
-    const { email, password } =
-      req.body;
+    const { email, password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message:
-          "Email and password are required",
+        message: "Email and password are required.",
       });
     }
 
-    const normalizedEmail = email
-      .trim()
-      .toLowerCase();
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long.",
+      });
+    }
 
-    const user =
-      findUserByEmail(normalizedEmail);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      const error = new Error("User not found.");
+      (error as any).statusCode = 404;
+      throw error;
     }
 
     if (!user.canResetPassword) {
-      return res.status(403).json({
-        success: false,
-        message:
-          "Verify your code before resetting your password.",
-      });
+      const error = new Error("Please verify the reset code before changing your password.");
+      (error as any).statusCode = 403;
+      throw error;
     }
 
-    const hashedPassword =
-      await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    user.password = hashedPassword;
-
-    user.canResetPassword = false;
-    user.verificationCode =
-      undefined;
-    user.verificationCodeExpires =
-      undefined;
-    user.verificationAttempts = 0;
-    user.verificationLockedUntil =
-      undefined;
-
-    updateUser(user);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        verificationCode: null,
+        verificationCodeExpires: null,
+        canResetPassword: false,
+      },
+    });
 
     return res.json({
       success: true,
-      message:
-        "Password reset successfully.",
+      message: "Password reset successfully.",
     });
   } catch (error) {
-    console.error(
-      "Reset Password Error:",
-      error
-    );
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    next(error);
   }
 };

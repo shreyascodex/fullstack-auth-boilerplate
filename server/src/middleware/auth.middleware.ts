@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express";
+import { NextFunction, Request, Response } from "express";
 import { verifyToken } from "../utils/jwt";
 
 export const protect = (
@@ -8,20 +8,20 @@ export const protect = (
 ) => {
   try {
     const authHeader = req.headers.authorization;
+    const cookieToken = req.cookies?.token;
+    const rawToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : authHeader || cookieToken;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!rawToken) {
       return res.status(401).json({
         success: false,
         message: "Access denied. No token provided.",
       });
     }
 
-    const token = authHeader.split(" ")[1];
-
-    const decoded = verifyToken(token);
-
+    const decoded = verifyToken(rawToken);
     (req as any).user = decoded;
-
     next();
   } catch (error) {
     return res.status(401).json({

@@ -3,7 +3,9 @@ import { Router } from "express";
 import {
   register,
   login,
-  profile,
+  logout,
+  me,
+  verifyEmail,
 } from "../controllers/auth.controller";
 
 import {
@@ -16,37 +18,14 @@ import { protect } from "../middleware/auth.middleware";
 
 const router = Router();
 
-// =========================
-// AUTH
-// =========================
-
 router.post("/register", register);
-
 router.post("/login", login);
+router.post("/logout", logout);
+router.get("/me", protect, me);
+router.post("/verify-email", verifyEmail);
 
-router.get(
-  "/profile",
-  protect,
-  profile
-);
-
-// =========================
-// PASSWORD RECOVERY
-// =========================
-
-router.post(
-  "/forgot-password",
-  forgotPassword
-);
-
-router.post(
-  "/verify-code",
-  verifyCode
-);
-
-router.post(
-  "/reset-password",
-  resetPassword
-);
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-code", verifyCode);
+router.post("/reset-password", resetPassword);
 
 export default router;

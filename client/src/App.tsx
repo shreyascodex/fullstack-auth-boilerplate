@@ -1,18 +1,19 @@
-function App() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
-      <section className="text-center">
-        <h1 className="text-5xl font-bold tracking-tight">
-          Developed by Shreyasss
-        </h1>
+import { Navigate } from "react-router-dom";
 
-        <p className="mt-4 text-lg text-neutral-400">
-          I created this authentication template using React and TypeScript. <br />
-          This project helps users register, login, and manage their accounts securely.
-        </p>
-      </section>
-    </main>
-  );
+import { useAuth } from "./context/AuthContext";
+
+function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <p className="text-slate-300">Loading your session...</p>
+      </main>
+    );
+  }
+
+  return <Navigate to={user ? "/dashboard" : "/login"} replace />;
 }
 
 export default App;
